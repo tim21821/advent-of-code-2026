@@ -1,2 +1,3 @@
 [deps]
+Counters = "5a653867-b65e-5b16-a095-b1e26d522bbf"
 JuliaFormatter = "98e50ef6-434e-11e9-1051-2b60c6c9e899"
