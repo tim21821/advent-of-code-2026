@@ -1,3 +1,5 @@
+using DataStructures
+
 function issquare(grid::Vector{Vector{Char}}, row::Int, col::Int, step::Int)
     if !checkbounds(Bool, grid, row+step) || !checkbounds(Bool, grid[row], col+step)
         return false
@@ -8,18 +10,24 @@ function issquare(grid::Vector{Vector{Char}}, row::Int, col::Int, step::Int)
            grid[row+step][col+step] == '#'
 end
 
-function issquare(treepositions::Vector{CartesianIndex{2}}, i::Int, j::Int)
+function issquare(
+    treepositions::Vector{CartesianIndex{2}},
+    treeindices::DefaultDict{CartesianIndex{2},Int},
+    i::Int,
+    j::Int,
+)
     pos1 = treepositions[i]
     pos2 = treepositions[j]
     vec = pos2 - pos1
-    orthovec1 = CartesianIndex(-vec[2], vec[1])
-    return (
-        (pos1 + orthovec1) in treepositions[j:end] &&
-        (pos2 + orthovec1) in treepositions[j:end]
-    ) || (
-        (pos1 - orthovec1) in treepositions[j:end] &&
-        (pos2 - orthovec1) in treepositions[j:end]
-    )
+    orthovec = CartesianIndex(-vec[2], vec[1])
+    k = treeindices[pos1+orthovec]
+    l = treeindices[pos2+orthovec]
+    if k > j && l > j
+        return true
+    end
+    k = treeindices[pos1-orthovec]
+    l = treeindices[pos2-orthovec]
+    return k > j && l > j
 end
 
 function part1()
@@ -43,17 +51,14 @@ function part2()
         stack(collect.(readlines(f)); dims = 1)
     end
 
-    treepositions = Vector{CartesianIndex{2}}()
-    for index in CartesianIndices(grid)
-        if grid[index] == '#'
-            push!(treepositions, index)
-        end
-    end
+    treepositions = findall(c -> c == '#', grid)
+    indices =
+        DefaultDict(0, Dict(pos => index for (index, pos) in enumerate(treepositions)))
 
     squarecount = 0
     for i in eachindex(treepositions)
         for j in (i+1):length(treepositions)
-            squarecount += issquare(treepositions, i, j) ? 1 : 0
+            squarecount += issquare(treepositions, indices, i, j) ? 1 : 0
         end
     end
     return squarecount
