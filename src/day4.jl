@@ -1,43 +1,31 @@
-function splitintochunks(barcode::AbstractString, len::Int)
-    chunks = Vector{String}()
-    i = 0
-    while i * len <= length(barcode)
-        push!(chunks, rpad(barcode[(i*len+1):min((i+1)*len, lastindex(barcode))], len, '?'))
-        i += 1
-    end
-    return chunks
+splitintochunks(barcode::AbstractString, len::Int) = [
+    rpad(barcode[i:min(i+len-1, lastindex(barcode))], len, '?') for
+    i in 1:len:length(barcode)
+]
+
+function columnmatches(col)
+    numchars = length(unique(col))
+    numchars == 1 || (numchars == 2 && '?' in col)
 end
 
 function getnuminstructions(barcode::AbstractString)
-    n = 1
-    while true
+    for n in 1:length(barcode)
         chunks = splitintochunks(barcode, n)
         grid = stack(collect.(chunks); dims = 1)
-        instructionmatch = true
-        for col in eachcol(grid)
-            instructionmatch =
-                instructionmatch &&
-                (length(unique(col)) == 1 || (length(unique(col)) == 2 && '?' in col))
-        end
-        if instructionmatch
+        if all(col -> columnmatches(col), eachcol(grid))
             return n
         end
-        n += 1
     end
 end
 
 function part1()
-    lines = open("input/day4.txt") do f
-        readlines(f)
-    end
+    lines = readlines("input/day4.txt")
 
     return sum(getnuminstructions, lines)
 end
 
 function part2()
-    lines = open("input/day4.txt") do f
-        readlines(f)
-    end
+    lines = readlines("input/day4.txt")
 
     barcode = join(lines)
     return getnuminstructions(barcode)
