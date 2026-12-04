@@ -31,9 +31,7 @@ function issquare(
 end
 
 function part1()
-    grid = open("input/day3.txt") do f
-        collect.(readlines(f))
-    end
+    grid = collect.(readlines("input/day3.txt"))
 
     squarecount = 0
     for (i, row) in enumerate(grid)
@@ -47,9 +45,7 @@ function part1()
 end
 
 function part2()
-    grid = open("input/day3.txt") do f
-        stack(collect.(readlines(f)); dims = 1)
-    end
+    grid = stack(collect.(readlines("input/day3.txt")); dims = 1)
 
     treepositions = findall(c -> c == '#', grid)
     indices =
