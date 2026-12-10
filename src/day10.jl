@@ -1,4 +1,5 @@
 using DataStructures
+using Folds
 
 const MOVES = [
     CartesianIndex(0, 1),
@@ -23,7 +24,10 @@ function parseregion(lines::Vector{<:AbstractString})
     return Region(paths, crystals, robots, shelters)
 end
 
-function getnumsteps(region::Region)
+manhattandistance(a::CartesianIndex{2}, b::CartesianIndex{2}) =
+    abs(a[1] - b[1]) + abs(a[2] - b[2])
+
+function getnumsteps1(region::Region)
     totalsteps = 0
     for robot in region.robots
         queue = PriorityQueue{CartesianIndex{2},Int}(robot => 0)
@@ -49,6 +53,61 @@ function getnumsteps(region::Region)
     return totalsteps
 end
 
+function sortshelters(region::Region)
+    shelters = Vector{CartesianIndex{2}}(undef, length(region.shelters))
+    for (i, robot) in enumerate(region.robots)
+        queue = PriorityQueue{CartesianIndex{2},Int}(robot => 0)
+        visited = Set{CartesianIndex{2}}([robot])
+        foundshelter = false
+        while !foundshelter
+            robot, numsteps = popfirst!(queue)
+            if robot in region.shelters
+                foundshelter = true
+                shelters[i] = robot
+                continue
+            end
+
+            for move in MOVES
+                newpos = robot + move
+                if !(newpos in visited) && !(newpos in region.crystals)
+                    push!(visited, newpos)
+                    push!(queue, newpos => numsteps + 1)
+                end
+            end
+        end
+    end
+    return shelters
+end
+
+function getnumsteps2(region::Region)
+    queue = PriorityQueue{Tuple{Vector{CartesianIndex{2}},Int},Int}((region.robots, 0) => 0)
+    beststeps = DefaultDict{Vector{CartesianIndex{2}},Int}(typemax(Int), region.robots => 0)
+    while !isempty(queue)
+        (robots, numsteps), _ = popfirst!(queue)
+        if robots == region.shelters
+            return numsteps
+        end
+
+        for move in MOVES
+            newrobots = deepcopy(robots)
+            for i in eachindex(robots)
+                newpos = newrobots[i] + move
+                if !(newpos in region.crystals)
+                    newrobots[i] = newpos
+                end
+            end
+            if numsteps + 1 < beststeps[newrobots]
+                beststeps[newrobots] = numsteps + 1
+                astardistance = maximum(
+                    i -> manhattandistance(newrobots[i], region.shelters[i]),
+                    eachindex(newrobots),
+                )
+                push!(queue, (newrobots, numsteps + 1) => astardistance + numsteps + 1)
+            end
+        end
+    end
+end
+
 function part1()
     lines = readlines("input/day10.txt")
     regions = Vector{Region}()
@@ -63,5 +122,26 @@ function part1()
     end
     push!(regions, parseregion(currentregion))
 
-    return prod(getnumsteps, regions)
+    return prod(getnumsteps1, regions)
+end
+
+function part2()
+    lines = readlines("input/day10.txt")
+    regions = Vector{Region}()
+    currentregion = Vector{String}()
+    for line in lines
+        if line == ""
+            push!(regions, parseregion(currentregion))
+            currentregion = Vector{String}()
+        else
+            push!(currentregion, line)
+        end
+    end
+    push!(regions, parseregion(currentregion))
+    regions = [
+        Region(region.paths, region.crystals, region.robots, sortshelters(region)) for
+        region in regions
+    ]
+
+    return Folds.prod(getnumsteps2, regions)
 end
